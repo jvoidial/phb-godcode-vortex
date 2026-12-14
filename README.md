@@ -125,6 +125,19 @@ Run the relay itself on any always-on host (a free VM or a second phone) with
   used.
 - LLM insight falls back to a deterministic template when no model is available.
 
+## Local network and secret hygiene
+
+- The API binds to `127.0.0.1` in the PM2 ecosystem, so only the HTTPS tunnel
+  exposes it. Do not switch it to `0.0.0.0` on shared Wi-Fi.
+- The mesh port (`7070`) is signature-verified and rate limited, but it is
+  reachable on your LAN. Set `PHB_MESH_HOST=127.0.0.1` to keep it local and use a
+  relay for peers.
+- Secrets live outside the repos in `~/.phb/keys` (mode 0600). Never commit
+  `.env`, tokens, or private keys; `.gitignore` blocks common patterns.
+- Rotate any token that was pasted into a chat, log, or screenshot.
+- On the phone and router: use WPA3, disable WPS, change the router admin
+  password, turn off UPnP and port forwarding, and keep Android updated.
+
 ## Project structure
 
 ```
