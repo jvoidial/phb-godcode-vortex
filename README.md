@@ -129,9 +129,9 @@ Run the relay itself on any always-on host (a free VM or a second phone) with
 
 - The API binds to `127.0.0.1` in the PM2 ecosystem, so only the HTTPS tunnel
   exposes it. Do not switch it to `0.0.0.0` on shared Wi-Fi.
-- The mesh port (`7070`) is signature-verified and rate limited, but it is
-  reachable on your LAN. Set `PHB_MESH_HOST=127.0.0.1` to keep it local and use a
-  relay for peers.
+- The mesh port (`7070`) also binds to `127.0.0.1` by default, so it is not
+  reachable from the LAN. To accept peers on your own network, set
+  `PHB_MESH_HOST=0.0.0.0` deliberately, or expose it through a tunnel/relay.
 - Secrets live outside the repos in `~/.phb/keys` (mode 0600). Never commit
   `.env`, tokens, or private keys; `.gitignore` blocks common patterns.
 - Rotate any token that was pasted into a chat, log, or screenshot.
