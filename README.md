@@ -1,134 +1,140 @@
-# **PHB God‑Code Vortex**  
-### *A distributed, evolving symbolic engine with real‑time P2P synchronisation*
+# PHB God-Code Vortex
 
----
+A distributed, evolving symbolic engine with signed peer-to-peer
+synchronisation. The engine produces Codex pages; `phbnet` signs and gossips
+them to other nodes.
 
-## 📌 Overview
+## What it produces
 
-PHB God‑Code Vortex is a **modular, evolving symbolic engine** that generates:
+Each tick emits a page containing coherence, stability, energy, temporal
+resonance, voxel integrity, the veil state, thresholds, quantum control,
+geometry, a chronovisor timeline, and a Prophetic Insight.
 
-- Coherence & Stability curves  
-- Codex Pages  
-- Voxel layers  
-- Veil simulator states  
-- Energy signatures  
-- Portal states  
-- Full JSON evolution packets  
+## Requirements
 
-The system includes a **P2P network layer** that allows multiple Termux devices to:
+- Termux (Android) or any Linux, Python 3.9+
+- PyNaCl (the only hard dependency)
+- Optional: `llama-cpp-python` or an Ollama server for real LLM insight;
+  `liboqs` for Dilithium signatures; a libp2p transport module
 
-- broadcast their PHB evolution JSON  
-- receive evolution packets from peers  
-- store shared state in `gcs/network_state.json`  
-- evolve together in real time  
-
-This creates a **distributed Codex organism**.
-
----
-
-# 📥 Installation (Termux)
-
-### 1. Clone the repository
-
-\`\`\`
-git clone https://github.com/jvoidial/phb-godcode-vortex.git
-cd phb-godcode-vortex
-\`\`\`
-
-### 2. Run the installer
-
-\`\`\`
-bash installer.sh
-\`\`\`
-
-This will:
-
-- update Termux  
-- install Python + git  
-- sync the repository  
-- prepare the P2P layer  
-- create required directories  
-- ensure all scripts are executable  
-- create \`network_state.json\` if missing  
-
----
-
-# ▶️ Running the System
-
-\`\`\`
-./gcs/run_phb_p2p.sh
-\`\`\`
-
-This will:
-
-1. Run the PHB engine  
-2. Start the P2P listener  
-3. Auto‑extract FINAL JSON  
-4. Auto‑broadcast to peers  
-5. Store incoming JSON in \`gcs/network_state.json\`  
-
----
-
-# 🌐 Multi‑Device Evolution
-
-Every device running:
-
-\`\`\`
-./gcs/run_phb_p2p.sh
-\`\`\`
-
-will:
-
-- generate its own PHB evolution  
-- broadcast JSON  
-- receive JSON  
-- update shared state  
-
-This forms a **distributed symbolic mesh**.
-
----
-
-# 📁 Project Structure
-
-\`\`\`
-phb-godcode-vortex/
-├── installer.sh
-├── gcs/
-│   ├── run_phb_p2p.sh
-│   ├── network_state.json
-│   ├── phb_auto_broadcast.py
-│   └── scripts/
-│       ├── p2p_listener.py
-│       ├── p2p_send_auto.py
-│       └── p2p_send.py
-└── engine/
-\`\`\`
-
----
-
-# 🧙‍♂️ Author
-
-Jacob — creator of the PHB symbolic engine and distributed Codex mesh.
-
-
----
-
-## Mesh upgrade (phbnet)
-
-`phbnet` turns the engine into a signed, transport-agnostic peer node.
-
-* **Identity** - each node derives its id from an Ed25519 public key (`~/.phb/keys/node.key`, mode 0600). Every envelope is self-certifying.
-* **Wire format** - `{v,type,origin,ts,nonce,payload}` plus `sig`; receivers reject bad signatures, spoofed ids, and stale timestamps (300 s window). Optional Dilithium signatures are attached when `liboqs` is installed.
-* **Transport** - HTTP gossip by default (`POST /phb/push`, `GET /phb/peers`, `GET /phb/state`). Works through SSH/Cloudflare tunnels, so no port forwarding is needed. Alternate transports register via `PHB_TRANSPORT_MODULE`.
-* **State** - verified pages merge into a shared `network_state.json` with live-node aggregation.
+## Install (this repo alone)
 
 ```bash
-pip install -r requirements.txt          # PyNaCl only
-python -m engine --node                  # run engine + mesh node
-# or, if a separate engine process writes ~/.phb/state/latest_page.json:
-python -m phbnet
+pkg install python git -y          # Termux
+git clone https://github.com/jvoidial/phb-godcode-vortex.git
+cd phb-godcode-vortex
+pip install -r requirements.txt    # PyNaCl
 ```
 
-Point a node at a relay with `scripts/add_peer.sh https://your-relay` or `PHB_BOOTSTRAP=url1,url2`.
+## Install the full stack (all four repos)
 
-> **Note on py-libp2p:** it is not published on PyPI and requires Python < 3.12, so it is not a dependency here. The transport layer is pluggable; a libp2p adapter can be registered when a compatible build exists. See `requirements-optional.txt`.
+```bash
+pkg install python nodejs-lts openssh -y
+pip install pynacl fastapi uvicorn websockets
+npm install -g pm2
+
+mkdir -p ~/phb_live && cd ~/phb_live
+git clone https://github.com/jvoidial/phb-godcode-vortex
+git clone https://github.com/jvoidial/phb-ai-os
+git clone https://github.com/jvoidial/god-code-phb-system-AI-system
+git clone https://github.com/jvoidial/phb-gcs-rootless_phone_system_0dayvoid
+
+bash ~/phb_live/phb-godcode-vortex/scripts/setup_phb.sh
+pm2 start ~/.phb/ai/pm2-ecosystem.config.js
+pm2 status
+cat ~/.phb/state/tunnel_url.txt     # public HTTPS URL once the tunnel is up
+```
+
+`setup_phb.sh` creates `~/.phb`, links the four repos into it, installs
+dependencies, acquires `termux-wake-lock`, and warns about Android's phantom
+process killer.
+
+## Run
+
+```bash
+# engine only, continuous pages -> ~/.phb/state/latest_page.json
+python -m engine.loop
+
+# engine + mesh node in one process
+python -m engine --node
+
+# mesh node only (reads pages written by a separate engine process)
+python -m phbnet
+
+# classic one-shot symbolic report
+python -m engine
+```
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Configuration
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `PHB_HOME` | `~/.phb` | unified data root |
+| `PHB_MESH_PORT` | `7070` | mesh HTTP listener port |
+| `PHB_TICK` | `10` | mesh loop interval (seconds) |
+| `PHB_ENGINE_INTERVAL` | `15` | engine page interval (seconds) |
+| `PHB_BOOTSTRAP` | - | comma-separated relay URLs |
+| `PHB_TRANSPORT` | `http` | transport backend |
+| `PHB_LABEL` | hostname | node display name |
+| `PHB_LAT` / `PHB_LON` | derived | node position on the globe |
+| `PHB_LLM_MODEL` | - | path to a `.gguf` for llama.cpp |
+| `PHB_OLLAMA_URL` | - | Ollama base URL |
+| `PHB_PQ` | off | enable Dilithium signatures |
+
+## Peer-to-peer networking
+
+The mesh uses signed HTTP gossip, which works through tunnels and NAT without
+port forwarding.
+
+| Endpoint | Purpose |
+|----------|---------|
+| `POST /phb/push` | receive a signed envelope |
+| `GET /phb/peers` | peer discovery |
+| `GET /phb/state` | node snapshot |
+| `GET /phb/health` | liveness + counters |
+
+Envelopes are self-certifying: the origin id is derived from the Ed25519 public
+key, so forged ids, bad signatures, and stale timestamps (>300 s) are rejected.
+Replayed nonces are dropped.
+
+Add a relay:
+
+```bash
+scripts/add_peer.sh https://your-relay.example
+# or
+PHB_BOOTSTRAP=https://a.example,https://b.example python -m phbnet
+```
+
+Run the relay itself on any always-on host (a free VM or a second phone) with
+`python -m phbnet` behind an HTTPS tunnel. No router port is opened.
+
+## Capability notes
+
+- `py-libp2p` is not published on PyPI and requires Python < 3.12, so it is not
+  a dependency. The transport is pluggable via `PHB_TRANSPORT_MODULE`; see
+  `requirements-optional.txt`.
+- Dilithium needs the `liboqs` C library compiled first; otherwise Ed25519 is
+  used.
+- LLM insight falls back to a deterministic template when no model is available.
+
+## Project structure
+
+```
+phb-godcode-vortex/
+├── engine/            symbolic engine, runtime, insight, loop
+├── phbnet/            signed mesh: wire, identity, state, transport, gossip
+├── bootstrap/         bootstrap peer template
+├── scripts/           setup_phb.sh, add_peer.sh
+├── docs/              ARCHITECTURE.md
+└── tests/
+```
+
+## Author
+
+Jacob — creator of the PHB symbolic engine and distributed Codex mesh.

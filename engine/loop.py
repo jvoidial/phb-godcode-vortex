@@ -18,6 +18,14 @@ from .insight import get_insight
 from .runtime import tick
 
 
+def _global_state() -> dict:
+    try:
+        with open(config.path("state", "network_state.json"), "r", encoding="utf-8") as fh:
+            return json.load(fh).get("global", {})
+    except Exception:
+        return {}
+
+
 def main():
     config.ensure()
     interval = float(os.environ.get("PHB_ENGINE_INTERVAL", "15"))
@@ -35,7 +43,7 @@ def main():
     while not stop["flag"]:
         try:
             page = tick()
-            page["insight"] = get_insight(page, {})
+            page["insight"] = get_insight(page, _global_state())
             tmp = out + ".tmp"
             with open(tmp, "w", encoding="utf-8") as fh:
                 json.dump(page, fh)
