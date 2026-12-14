@@ -2,13 +2,15 @@
 # Global Termux bootstrap for the PHB mesh (idempotent).
 set -u
 
-PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+PREFIX="${PREFIX:-}"
 PHB_HOME="${PHB_HOME:-$HOME/.phb}"
 PHB_LIVE="${PHB_LIVE:-$HOME/phb_live}"
 export PHB_HOME
 
 say()  { printf '\033[1;36m[phb]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[phb]\033[0m %s\n' "$*"; }
+FAILED=0
+fail() { FAILED=1; warn "$*"; }
 
 # 1. Keep the CPU awake so Android does not suspend the mesh.
 if command -v termux-wake-lock >/dev/null 2>&1; then
@@ -30,8 +32,19 @@ for tool in ssh curl; do
       || warn "$tool missing: pkg install openssh curl"
   fi
 done
+if ! command -v python3 >/dev/null 2>&1; then
+  if command -v pkg >/dev/null 2>&1; then
+    pkg install -y python >/dev/null 2>&1 || true
+  fi
+  command -v python3 >/dev/null 2>&1 && say "installed python" \
+    || fail "python3 missing: pkg install python (Termux) or apt install python3"
+fi
 if ! command -v npm >/dev/null 2>&1; then
-  warn "npm missing: pkg install nodejs-lts (needed for PM2)"
+  if command -v pkg >/dev/null 2>&1; then
+    pkg install -y nodejs-lts >/dev/null 2>&1 || true
+  fi
+  command -v npm >/dev/null 2>&1 && say "installed nodejs" \
+    || fail "npm missing: pkg install nodejs-lts (needed for PM2)"
 fi
 
 # 4. Unified filesystem tree.
@@ -40,9 +53,10 @@ mkdir -p "$PHB_HOME"/{keys,state,logs,bootstrap,vault}
 link() {
   local src="$1" dst="$2"
   if [ -d "$src" ]; then
-    ln -sfn "$src" "$dst" && say "linked $dst -> $src"
+    ln -sfn "$src" "$dst" && say "linked $dst -> $src" \
+      || fail "could not link $dst -> $src"
   else
-    warn "missing $src (skipped)"
+    fail "missing $src (clone the repo first)"
   fi
 }
 link "$PHB_LIVE/phb-godcode-vortex" "$PHB_HOME/vortex"
@@ -56,11 +70,24 @@ if [ -f "$PHB_HOME/vortex/bootstrap/nodes.json" ] && [ ! -f "$PHB_HOME/bootstrap
 fi
 
 # 5. Python dependencies in a venv, which avoids PEP 668 on proot Debian.
+if [ -n "${TERMUX_VERSION:-}" ] || [ -d /data/data/com.termux ] || [ "${PREFIX:-}" = "/data/data/com.termux/files/usr" ]; then
+  pkg install -y libsodium libffi openssl clang make pkg-config >/dev/null 2>&1 \
+    && say "installed Termux native deps" \
+    || warn "Termux native deps incomplete: pkg install libsodium libffi openssl clang make pkg-config"
+fi
 VENV="$PHB_HOME/venv"
 PIP=""
 if command -v python3 >/dev/null 2>&1; then
   if [ ! -x "$VENV/bin/python" ]; then
-    python3 -m venv "$VENV" >/dev/null 2>&1 || warn "venv creation failed; falling back to system pip"
+    python3 -m venv "$VENV" >/dev/null 2>&1 || true
+    if [ ! -x "$VENV/bin/python" ] && command -v apt-get >/dev/null 2>&1; then
+      apt-get update -qq >/dev/null 2>&1 || true
+      apt-get install -y python3-venv >/dev/null 2>&1 || true
+      python3 -m venv "$VENV" >/dev/null 2>&1 || true
+    fi
+    if [ ! -x "$VENV/bin/python" ]; then
+      warn "venv creation failed; falling back to system pip"
+    fi
   fi
   if [ -x "$VENV/bin/pip" ]; then
     PIP="$VENV/bin/pip"
@@ -74,11 +101,11 @@ if [ -n "$PIP" ]; then
   for req in "$PHB_HOME/vortex" "$PHB_HOME/api" "$PHB_HOME/ai" "$PHB_HOME/sec"; do
     if [ -f "$req/requirements.txt" ]; then
       "$PIP" install -r "$req/requirements.txt" && say "installed $req/requirements.txt" \
-        || warn "failed $req/requirements.txt (optional deps may be missing)"
+        || fail "failed $req/requirements.txt"
     fi
   done
 else
-  warn "pip not found: run 'pkg install python' (Termux) or 'apt install python3-venv'"
+  fail "pip not found: run 'pkg install python' (Termux) or 'apt install python3-venv'"
 fi
 
 # 6. Country geo-block lists (RU and IR are blocked by the API ecosystem).
@@ -89,9 +116,25 @@ else
 fi
 
 # 7. Process manager.
-if command -v npm >/dev/null 2>&1 && ! command -v pm2 >/dev/null 2>&1; then
-  npm install -g pm2 >/dev/null 2>&1 && say "installed pm2" || warn "pm2 install failed"
+if ! command -v pm2 >/dev/null 2>&1; then
+  if command -v npm >/dev/null 2>&1; then
+    npm install -g pm2 >/dev/null 2>&1 || \
+      npm install -g pm2 --prefix "$HOME/.npm-global" >/dev/null 2>&1 || true
+    if [ -x "$HOME/.npm-global/bin/pm2" ] && ! command -v pm2 >/dev/null 2>&1; then
+      export PATH="$HOME/.npm-global/bin:$PATH"
+      warn "pm2 installed in $HOME/.npm-global/bin; add it to PATH in your shell"
+    fi
+  fi
 fi
+if command -v pm2 >/dev/null 2>&1; then
+  say "pm2 ready"
+  pm2 install pm2-logrotate >/dev/null 2>&1 || warn "pm2-logrotate install failed"
+  pm2 set pm2-logrotate:max_size 5M >/dev/null 2>&1 || true
+  pm2 set pm2-logrotate:retain 3 >/dev/null 2>&1 || true
+else
+  fail "pm2 missing: npm install -g pm2"
+fi
+PM2_CMD="$(command -v pm2 2>/dev/null || echo pm2)"
 
 # 8. Optional cloud backends.
 if [ ! -x "$PHB_HOME/bin/cloudflared" ] && ! command -v cloudflared >/dev/null 2>&1; then
@@ -105,8 +148,18 @@ fi
 if [ -z "${GROQ_API_KEY:-}" ] && [ -z "${PHB_LLM_BASE_URL:-}" ] && [ -z "${VOIDAI_WORKER_KEY:-}" ]; then
   warn "no remote LLM configured; engine uses llama.cpp, Ollama, or the template"
 fi
+if command -v ipfs >/dev/null 2>&1; then
+  say "ipfs found; dead-drop backup available"
+else
+  warn "ipfs not installed; dead-drop backup disabled (pkg install ipfs)"
+fi
 
-say "done. launch: pm2 start $PHB_HOME/ai/pm2-ecosystem.config.js"
+if [ "$FAILED" -ne 0 ]; then
+  warn "setup finished with failures; fix the warnings above"
+  exit 1
+fi
+
+say "done. launch: $PM2_CMD start $PHB_HOME/ai/pm2-ecosystem.config.js"
 if [ -x "$PHB_HOME/venv/bin/python" ]; then
   say "venv: $PHB_HOME/venv (PM2 will use it automatically)"
 fi
