@@ -125,6 +125,16 @@ Run the relay itself on any always-on host (a free VM or a second phone) with
   used.
 - LLM insight falls back to a deterministic template when no model is available.
 
+## Portable client
+
+```bash
+python -m phbclient --url http://127.0.0.1:7070 state
+python -m phbclient --url https://<tunnel> watch --interval 5
+```
+
+Standard library only. See `docs/PORTABILITY.md` for the platform matrix,
+including the iOS client-only path.
+
 ## Compatibility: rootless, root, Termux, proot, Linux
 
 - Runs **rootless** by default. Root is never required; if the shell is already
