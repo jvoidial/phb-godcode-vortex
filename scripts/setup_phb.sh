@@ -40,15 +40,30 @@ if [ -f "$PHB_HOME/vortex/bootstrap/nodes.json" ] && [ ! -f "$PHB_HOME/bootstrap
   cp "$PHB_HOME/vortex/bootstrap/nodes.json" "$PHB_HOME/bootstrap/nodes.json"
 fi
 
-# 5. Python dependencies.
-if command -v pip >/dev/null 2>&1; then
-  pip install --upgrade pip >/dev/null 2>&1 || true
+# 5. Python dependencies in a venv, which avoids PEP 668 on proot Debian.
+VENV="$PHB_HOME/venv"
+PIP=""
+if command -v python3 >/dev/null 2>&1; then
+  if [ ! -x "$VENV/bin/python" ]; then
+    python3 -m venv "$VENV" >/dev/null 2>&1 || warn "venv creation failed; falling back to system pip"
+  fi
+  if [ -x "$VENV/bin/pip" ]; then
+    PIP="$VENV/bin/pip"
+  else
+    PIP="$(command -v pip3 || command -v pip || true)"
+  fi
+fi
+
+if [ -n "$PIP" ]; then
+  "$PIP" install --upgrade pip >/dev/null 2>&1 || true
   for req in "$PHB_HOME/vortex" "$PHB_HOME/api" "$PHB_HOME/ai" "$PHB_HOME/sec"; do
-    [ -f "$req/requirements.txt" ] && pip install -r "$req/requirements.txt" \
-      && say "installed $req/requirements.txt"
+    if [ -f "$req/requirements.txt" ]; then
+      "$PIP" install -r "$req/requirements.txt" && say "installed $req/requirements.txt" \
+        || warn "failed $req/requirements.txt (optional deps may be missing)"
+    fi
   done
 else
-  warn "pip not found: run 'pkg install python'"
+  warn "pip not found: run 'pkg install python' (Termux) or 'apt install python3-venv'"
 fi
 
 # 6. Country geo-block lists (RU and IR are blocked by the API ecosystem).
@@ -64,3 +79,10 @@ if command -v npm >/dev/null 2>&1 && ! command -v pm2 >/dev/null 2>&1; then
 fi
 
 say "done. launch: pm2 start $PHB_HOME/ai/pm2-ecosystem.config.js"
+if [ -x "$PHB_HOME/venv/bin/python" ]; then
+  say "venv: $PHB_HOME/venv (PM2 will use it automatically)"
+fi
+if [ -d "$PHB_HOME/sec" ]; then
+  PYTHONPATH="$PHB_HOME/sec" "${VENV}/bin/python" -m phbsec.environment 2>/dev/null \
+    || python3 -c "import sys;print('python', sys.version.split()[0])" 2>/dev/null || true
+fi

@@ -125,6 +125,17 @@ Run the relay itself on any always-on host (a free VM or a second phone) with
   used.
 - LLM insight falls back to a deterministic template when no model is available.
 
+## Compatibility: rootless, root, Termux, proot, Linux
+
+- Runs **rootless** by default. Root is never required; if the shell is already
+  rooted, set `PHB_ROOT=1` so the report reflects it. Nothing here roots a device.
+- **Termux native:** mesh, engine and API run. `sqlite-vec` needs proot Debian.
+- **proot Debian / plain Linux:** `setup_phb.sh` creates `~/.phb/venv` and PM2
+  uses it automatically, which avoids PEP 668.
+- **aarch64, armv7 and x86_64** are supported. Dependencies are pure Python plus
+  PyNaCl; no compiled binaries are required.
+- Check any node with `python -m phbsec.environment` or `scripts/compat_scan.sh`.
+
 ## Local network and secret hygiene
 
 - The API binds to `127.0.0.1` in the PM2 ecosystem, so only the HTTPS tunnel
