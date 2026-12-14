@@ -87,7 +87,18 @@ python -m unittest discover -s tests -v
 | `PHB_LAT` / `PHB_LON` | derived | node position on the globe |
 | `PHB_LLM_MODEL` | - | path to a `.gguf` for llama.cpp |
 | `PHB_OLLAMA_URL` | - | Ollama base URL |
+| `PHB_LLM_BASE_URL` | - | OpenAI-compatible base URL (Groq, etc.) |
+| `PHB_LLM_API_KEY` | - | key for `PHB_LLM_BASE_URL` |
+| `PHB_REMOTE_MODEL` | `openai/gpt-oss-20b` | remote model name |
+| `PHB_REMOTE_MAX_TOKENS` | `512` | remote completion budget |
+| `GROQ_API_KEY` | - | shortcut when `PHB_LLM_BASE_URL` points at Groq |
+| `VOIDAI_WORKER_URL` | - | VOIDAI Worker base URL |
+| `VOIDAI_WORKER_KEY` | - | Worker `X-VOID-KEY` |
 | `PHB_PQ` | off | enable Dilithium signatures |
+
+Insight order is local llama.cpp, then Ollama, then an OpenAI-compatible
+endpoint (Groq or the VOIDAI Worker), then the offline template. A missing key
+or a flaky connection falls through without stopping the engine.
 
 ## Peer-to-peer networking
 

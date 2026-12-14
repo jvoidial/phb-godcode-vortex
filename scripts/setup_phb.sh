@@ -93,6 +93,19 @@ if command -v npm >/dev/null 2>&1 && ! command -v pm2 >/dev/null 2>&1; then
   npm install -g pm2 >/dev/null 2>&1 && say "installed pm2" || warn "pm2 install failed"
 fi
 
+# 8. Optional cloud backends.
+if [ ! -x "$PHB_HOME/bin/cloudflared" ] && ! command -v cloudflared >/dev/null 2>&1; then
+  say "cloudflared not installed; the tunnel downloads it on first start"
+fi
+if [ -z "${SUPABASE_URL:-}" ] || { [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && [ -z "${SUPABASE_SECRET_KEY:-}" ]; }; then
+  warn "Supabase mirror disabled; export SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY to enable"
+else
+  say "Supabase mirror configured"
+fi
+if [ -z "${GROQ_API_KEY:-}" ] && [ -z "${PHB_LLM_BASE_URL:-}" ] && [ -z "${VOIDAI_WORKER_KEY:-}" ]; then
+  warn "no remote LLM configured; engine uses llama.cpp, Ollama, or the template"
+fi
+
 say "done. launch: pm2 start $PHB_HOME/ai/pm2-ecosystem.config.js"
 if [ -x "$PHB_HOME/venv/bin/python" ]; then
   say "venv: $PHB_HOME/venv (PM2 will use it automatically)"

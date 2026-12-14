@@ -1,7 +1,8 @@
 """Pluggable 'Prophetic Insight' generator.
 
-Preference order: a local llama.cpp model, then an Ollama endpoint, then a
-deterministic template so the network keeps producing insight offline.
+Preference order: a local llama.cpp model, an Ollama endpoint, an
+OpenAI-compatible endpoint (Groq or the VOIDAI Worker), then a deterministic
+template so the network keeps producing insight offline.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import os
 import urllib.request
 
 _LLM = None
+_TIMEOUT = float(os.environ.get("PHB_LLM_TIMEOUT", "20"))
 
 
 def _prompt(page: dict, gstate: dict) -> str:
@@ -60,6 +62,65 @@ def _ollama(prompt: str):
         return None
 
 
+def _openai_compatible(prompt: str):
+    base = os.environ.get("PHB_LLM_BASE_URL", "").rstrip("/")
+    key = (
+        os.environ.get("PHB_LLM_API_KEY")
+        or os.environ.get("GROQ_API_KEY")
+        or os.environ.get("OPENAI_API_KEY")
+    )
+    if base and key:
+        try:
+            data = json.dumps({
+                "model": os.environ.get("PHB_REMOTE_MODEL", "openai/gpt-oss-20b"),
+                "messages": [{"role": "user", "content": prompt}],
+                "max_tokens": int(os.environ.get("PHB_REMOTE_MAX_TOKENS", "512")),
+                "temperature": 0.7,
+            }).encode()
+            req = urllib.request.Request(
+                base + "/chat/completions",
+                data=data,
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {key}",
+                    "User-Agent": "PHB-Vortex/1.0",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=_TIMEOUT) as resp:
+                body = json.loads(resp.read().decode())
+            return body["choices"][0]["message"]["content"].strip() or None
+        except Exception:
+            pass
+
+    worker = os.environ.get("VOIDAI_WORKER_URL", "").rstrip("/")
+    wkey = os.environ.get("VOIDAI_WORKER_KEY")
+    if worker and wkey:
+        try:
+            data = json.dumps({
+                "messages": [{"role": "user", "content": prompt}],
+                "mode": "fast",
+                "max_tokens": int(os.environ.get("PHB_REMOTE_MAX_TOKENS", "512")),
+            }).encode()
+            req = urllib.request.Request(
+                worker + "/",
+                data=data,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-VOID-KEY": wkey,
+                    "User-Agent": "PHB-Vortex/1.0",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=_TIMEOUT) as resp:
+                body = json.loads(resp.read().decode())
+            choices = body.get("choices") or []
+            if choices:
+                return (choices[0].get("message") or {}).get("content", "").strip() or None
+            return (body.get("reply") or body.get("content") or "").strip() or None
+        except Exception:
+            pass
+    return None
+
+
 def _template(page: dict, gstate: dict) -> str:
     band = (page.get("energy") or {}).get("band", "MID")
     phase = (page.get("veil") or {}).get("phase", "THIN")
@@ -72,4 +133,4 @@ def _template(page: dict, gstate: dict) -> str:
 def get_insight(page: dict, global_state: dict | None = None) -> str:
     gstate = global_state or {}
     prompt = _prompt(page, gstate)
-    return _llama(prompt) or _ollama(prompt) or _template(page, gstate)
+    return _llama(prompt) or _ollama(prompt) or _openai_compatible(prompt) or _template(page, gstate)
