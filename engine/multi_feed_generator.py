@@ -86,7 +86,7 @@ def generate_feed(domain, index):
         "timestamp": datetime.now().strftime("%a %b %d %H:%M:%S %Y"),
         "domain": domain,
         "pages": pages,
-        "vitruvian_state": [num_pages, 0.9, 0.8],  # placeholder
+        "vitruvian_state": [num_pages, 0.9, 0.8],
     }
     # Add some top‑level fields for easy access
     feed["coherence"] = pages[-1]["coherence"]
