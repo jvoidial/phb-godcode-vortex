@@ -30,7 +30,12 @@ def doctor(mesh_url: str, api_url: str | None = None, tunnel_file: str | None = 
     def add(name, ok, detail):
         checks.append({"check": name, "ok": bool(ok), "detail": detail})
 
-    client = MeshClient(mesh_url, timeout=timeout)
+    try:
+        client = MeshClient(mesh_url, timeout=timeout)
+    except ValueError as exc:
+        add("mesh.client", False, str(exc))
+        return {"ok": False, "checks": checks}
+
     health = {}
     try:
         health = client.health()
