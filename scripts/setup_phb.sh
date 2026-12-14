@@ -20,7 +20,21 @@ fi
 # 2. Android 12+ kills background children unless the phantom killer is disabled.
 warn "Disable 'Phantom process killer' in Developer options, or the OS will SIGKILL node processes."
 
-# 3. Unified filesystem tree.
+# 3. Tools the tunnel and geo fetcher need.
+for tool in ssh curl; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    if command -v pkg >/dev/null 2>&1; then
+      pkg install -y openssh curl >/dev/null 2>&1 || true
+    fi
+    command -v "$tool" >/dev/null 2>&1 && say "installed $tool" \
+      || warn "$tool missing: pkg install openssh curl"
+  fi
+done
+if ! command -v npm >/dev/null 2>&1; then
+  warn "npm missing: pkg install nodejs-lts (needed for PM2)"
+fi
+
+# 4. Unified filesystem tree.
 mkdir -p "$PHB_HOME"/{keys,state,logs,bootstrap,vault}
 
 link() {
