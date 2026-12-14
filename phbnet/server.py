@@ -70,7 +70,7 @@ def make_handler(node):
 
 class MeshServer:
     def __init__(self, node, host=None, port=7070):
-        host = host or os.environ.get("PHB_MESH_HOST", "0.0.0.0")
+        host = host or os.environ.get("PHB_MESH_HOST", "127.0.0.1")
         self.node = node
         self.httpd = ThreadingHTTPServer((host, port), make_handler(node))
         self.thread = None

@@ -77,7 +77,7 @@ python -m unittest discover -s tests -v
 |----------|---------|---------|
 | `PHB_HOME` | `~/.phb` | unified data root |
 | `PHB_MESH_PORT` | `7070` | mesh HTTP listener port |
-| `PHB_MESH_HOST` | `0.0.0.0` | mesh bind address |
+| `PHB_MESH_HOST` | `127.0.0.1` | mesh bind address |
 | `PHB_MESH_RATE` | `240` | max push requests/minute/IP |
 | `PHB_TICK` | `10` | mesh loop interval (seconds) |
 | `PHB_ENGINE_INTERVAL` | `15` | engine page interval (seconds) |
