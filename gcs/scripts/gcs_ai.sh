@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 
 LOG_FILE="$HOME/gcs/logs/gcs_ai.log"
 PHB_CMD_FILE="$HOME/gcs/scripts/phb_command.txt"

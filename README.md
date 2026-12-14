@@ -28,27 +28,51 @@ The API and the other PHB repos expose the same command names. See
 
 ## Requirements
 
-- Termux (Android) or any Linux, Python 3.9+
-- PyNaCl (the only hard dependency)
+- Python 3.10+ on Termux (Android), Linux, macOS, or Windows
+- PyNaCl (the only hard dependency; wheels exist for every platform)
 - Optional: `llama-cpp-python` or an Ollama server for real LLM insight;
   `liboqs` for Dilithium signatures; a libp2p transport module
+
+## Platform support
+
+| Platform | Engine | Mesh node | Client | Notes |
+|---|---|---|---|---|
+| Termux (Android) | yes | yes | yes | full stack; wake lock is Android-only |
+| Linux (x86_64 / arm64) | yes | yes | yes | reference environment |
+| macOS (Intel / Apple Silicon) | yes | yes | yes | Terminal.app or iTerm2 |
+| Windows 10/11 | yes | yes | yes | PowerShell, cmd, or Git Bash |
+| iOS / iPadOS | no | no | yes (PWA) | no background daemons |
+
+The test suite runs on Ubuntu, macOS, and Windows in
+`.github/workflows/ci.yml` with Python 3.10 and 3.12.
 
 ## Install (this repo alone)
 
 ```bash
-pkg install python git -y          # Termux
 git clone https://github.com/jvoidial/phb-godcode-vortex.git
 cd phb-godcode-vortex
-pip install -r requirements.txt    # PyNaCl
+python3 -m pip install -r requirements.txt    # PyNaCl
+./installer.sh                                # creates gcs dirs, checks python
 ```
+
+On Termux use `pkg install python git -y` first. On macOS use
+`brew install python`. On Windows use the official Python installer and run the
+commands from PowerShell, cmd, or Git Bash. The `installer.sh` script only calls
+`pkg` when Termux is detected.
 
 ## Install the full stack (all four repos)
 
+Termux:
+
 ```bash
 pkg install python nodejs-lts openssh -y
-pip install pynacl fastapi uvicorn websockets
-npm install -g pm2
+```
 
+Linux: `sudo apt install python3 python3-venv nodejs npm openssh-client`
+(or the equivalent for your distribution). macOS:
+`brew install python node openssh`.
+
+```bash
 mkdir -p ~/phb_live && cd ~/phb_live
 git clone https://github.com/jvoidial/phb-godcode-vortex
 git clone https://github.com/jvoidial/phb-ai-os
@@ -61,30 +85,42 @@ pm2 status
 cat ~/.phb/state/tunnel_url.txt     # public HTTPS URL once the tunnel is up
 ```
 
-`setup_phb.sh` creates `~/.phb`, links the four repos into it, installs
-dependencies, acquires `termux-wake-lock`, and warns about Android's phantom
-process killer.
+`setup_phb.sh` creates `~/.phb`, links the repos it can find, installs
+dependencies in `~/.phb/venv`, and runs the Android wake-lock and phantom-killer
+checks only on Termux. Set `PHB_LIVE` when the repos are not under
+`~/phb_live`. PM2 is optional for engine-only use.
 
 ## Run
 
+The portable launcher works from any directory on Termux, Linux, macOS, and
+Windows (use `scripts\phb.cmd` in cmd/PowerShell):
+
 ```bash
-# engine only, continuous pages -> ~/.phb/state/latest_page.json
-python -m engine.loop
-
-# engine + mesh node in one process
-python -m engine --node
-
-# mesh node only (reads pages written by a separate engine process)
-python -m phbnet
-
-# classic one-shot symbolic report
-python -m engine
+./scripts/phb help
+./scripts/phb engine          # classic one-shot symbolic report
+./scripts/phb loop            # continuous pages -> ~/.phb/state/latest_page.json
+./scripts/phb node            # signed mesh node
+./scripts/phb client health   # mesh client
+./scripts/phb doctor          # mesh + API + tunnel check
+./scripts/phb test            # test suite
 ```
+
+The same commands are available as modules:
+
+```bash
+python3 -m engine.loop
+python3 -m engine --node
+python3 -m phbnet
+python3 -m engine
+```
+
+On Windows, `python` is usually the launcher name. Set `PYTHONUTF8=1` if a
+legacy console cannot print the Unicode report.
 
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v
 ```
 
 ## Configuration

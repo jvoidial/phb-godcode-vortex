@@ -5,7 +5,9 @@ URL="${1:-}"
 [ -n "$URL" ] || { echo "usage: add_peer.sh https://relay.example"; exit 1; }
 F="${PHB_HOME:-$HOME/.phb}/bootstrap/nodes.json"
 mkdir -p "$(dirname "$F")"
-python3 - "$F" "$URL" <<'PY'
+PY="${PHB_PYTHON:-python3}"
+command -v "$PY" >/dev/null 2>&1 || PY=python
+"$PY" - "$F" "$URL" <<'PY'
 import json, sys
 path, url = sys.argv[1], sys.argv[2].rstrip("/")
 try:

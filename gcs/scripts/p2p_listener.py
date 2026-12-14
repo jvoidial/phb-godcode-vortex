@@ -1,11 +1,19 @@
-#!/data/data/com.termux/files/usr/bin/python3
-import socket
+#!/usr/bin/env python3
+"""Minimal TCP listener that stores incoming PHB evolution packets."""
+
+from __future__ import annotations
+
 import json
+import os
+import socket
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+STATE = ROOT / "gcs" / "network_state.json"
+
 HOST = "127.0.0.1"
-PORT = 5050
+PORT = int(os.environ.get("PHB_LISTEN_PORT", "5050"))
 
 print("[GCS LISTENER] Starting listener...")
 
@@ -14,8 +22,8 @@ s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 
 try:
     s.bind((HOST, PORT))
-except OSError as e:
-    print(f"[GCS LISTENER] ERROR: {e}")
+except OSError as exc:
+    print(f"[GCS LISTENER] ERROR: {exc}")
     sys.exit(1)
 
 s.listen(5)
@@ -29,24 +37,16 @@ while True:
         conn.close()
         continue
 
-    # Try to parse JSON
     try:
         parsed = json.loads(data)
-        print("[GCS LISTENER] JSON received (PHB evolution packet)")
-
-        Path("gcs/network_state.json").write_text(
-            json.dumps(parsed, indent=2),
-            encoding="utf-8"
-        )
-
-        conn.sendall(b"[GCS LISTENER] OK: JSON stored\n")
+    except json.JSONDecodeError:
+        print(f"[GCS LISTENER] TEXT received from {addr[0]}: {data}")
+        conn.sendall(b"[GCS LISTENER] OK: TEXT received\n")
         conn.close()
         continue
 
-    except json.JSONDecodeError:
-        pass
-
-    # Fallback for non-JSON
-    print(f"[GCS LISTENER] TEXT received: {data}")
-    conn.sendall(b"[GCS LISTENER] OK: TEXT received\n")
+    print(f"[GCS LISTENER] JSON received from {addr[0]} (PHB evolution packet)")
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps(parsed, indent=2), encoding="utf-8")
+    conn.sendall(b"[GCS LISTENER] OK: JSON stored\n")
     conn.close()

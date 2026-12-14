@@ -1,4 +1,5 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
 echo "[ImmortalStart] Activating immortality protocols..."
-# Add your immortality activation code here
-date +"%Y-%m-%d %H:%M:%S" >> ~/gcs/logs/immortality_activation.log
+mkdir -p "$ROOT/gcs/logs"
+date +"%Y-%m-%d %H:%M:%S" >> "$ROOT/gcs/logs/immortality_activation.log"

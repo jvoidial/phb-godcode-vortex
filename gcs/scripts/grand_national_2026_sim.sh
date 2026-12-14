@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # Grand National 2026 – Symbolic PHB / Energy / Resonance / Voxel Simulation
 # NOTE: This is a symbolic simulation only – NOT a real‑world prediction.
 

@@ -9,5 +9,11 @@ description = "Signed, transport-agnostic P2P mesh for the PHB God-Code Vortex"
 requires-python = ">=3.10"
 dependencies = ["PyNaCl>=1.5"]
 
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
 [tool.setuptools]
-packages = ["phbnet", "engine", "phbclient"]
+packages = ["phbnet", "engine", "phbclient", "phb_symbolic"]
+
+[tool.setuptools.package-data]
+phb_symbolic = ["LICENSE", "NOTICE"]
