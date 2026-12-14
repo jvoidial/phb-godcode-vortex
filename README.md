@@ -10,6 +10,22 @@ Each tick emits a page containing coherence, stability, energy, temporal
 resonance, voxel integrity, the veil state, thresholds, quantum control,
 geometry, a chronovisor timeline, and a Prophetic Insight.
 
+## Symbolic protocol (`phb_symbolic`)
+
+`phb_symbolic` carries the bounded vortex, geometry, boundary, and ritual
+vocabulary used by PHB God Code. Ritual names map to deterministic software
+actions. The layer does not claim physical, medical, magical, or supernatural
+effects.
+
+```bash
+python -m phb_symbolic describe
+python -m phb_symbolic vortex
+python -m phb_symbolic classify "quantum healing"
+```
+
+The API and the other PHB repos expose the same command names. See
+[docs/SYMBOLIC_PROTOCOL.md](docs/SYMBOLIC_PROTOCOL.md).
+
 ## Requirements
 
 - Termux (Android) or any Linux, Python 3.9+
