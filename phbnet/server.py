@@ -1,0 +1,67 @@
+"""Stdlib HTTP surface for a mesh node (no web framework required)."""
+
+from __future__ import annotations
+
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+
+MAX_BODY = 1 << 20
+
+
+def make_handler(node):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            return
+
+        def _send(self, code, obj):
+            body = json.dumps(obj).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            path = urlparse(self.path).path
+            if path == "/phb/health":
+                return self._send(200, {"ok": True, "node": node.signer.id, "stats": node.stats})
+            if path == "/phb/peers":
+                return self._send(200, {"peers": node.transport.peers})
+            if path == "/phb/state":
+                return self._send(200, node.snapshot())
+            return self._send(404, {"error": "not_found"})
+
+        def do_POST(self):
+            if urlparse(self.path).path != "/phb/push":
+                return self._send(404, {"error": "not_found"})
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+            except (TypeError, ValueError):
+                length = 0
+            if length <= 0 or length > MAX_BODY:
+                return self._send(413, {"error": "bad_length"})
+            try:
+                env = json.loads(self.rfile.read(length).decode("utf-8"))
+            except Exception:
+                return self._send(400, {"error": "bad_json"})
+            ok, reason = node.receive(env)
+            return self._send(200 if ok else 400, {"ok": ok, "reason": reason})
+
+    return Handler
+
+
+class MeshServer:
+    def __init__(self, node, host="0.0.0.0", port=7070):
+        self.node = node
+        self.httpd = ThreadingHTTPServer((host, port), make_handler(node))
+        self.thread = None
+
+    def start(self):
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread.start()
+        return self
+
+    def stop(self):
+        self.httpd.shutdown()

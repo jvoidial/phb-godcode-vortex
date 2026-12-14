@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Global Termux bootstrap for the PHB mesh (idempotent).
+set -u
+
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+PHB_HOME="${PHB_HOME:-$HOME/.phb}"
+PHB_LIVE="${PHB_LIVE:-$HOME/phb_live}"
+
+say()  { printf '\033[1;36m[phb]\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[phb]\033[0m %s\n' "$*"; }
+
+# 1. Keep the CPU awake so Android does not suspend the mesh.
+if command -v termux-wake-lock >/dev/null 2>&1; then
+  termux-wake-lock && say "wake lock acquired"
+else
+  warn "termux-wake-lock missing: install the Termux:API app and 'pkg install termux-api'"
+fi
+
+# 2. Android 12+ kills background children unless the phantom killer is disabled.
+warn "Disable 'Phantom process killer' in Developer options, or the OS will SIGKILL node processes."
+
+# 3. Unified filesystem tree.
+mkdir -p "$PHB_HOME"/{keys,state,logs,bootstrap,vault}
+
+link() {
+  local src="$1" dst="$2"
+  if [ -d "$src" ]; then
+    ln -sfn "$src" "$dst" && say "linked $dst -> $src"
+  else
+    warn "missing $src (skipped)"
+  fi
+}
+link "$PHB_LIVE/phb-godcode-vortex" "$PHB_HOME/vortex"
+link "$PHB_LIVE/phb-ai-os" "$PHB_HOME/api"
+link "$PHB_LIVE/god-code-phb-system-AI-system" "$PHB_HOME/ai"
+link "$PHB_LIVE/phb-gcs-rootless_phone_system_0dayvoid" "$PHB_HOME/sec"
+
+# 4. Seed bootstrap config from the vortex template.
+if [ -f "$PHB_HOME/vortex/bootstrap/nodes.json" ] && [ ! -f "$PHB_HOME/bootstrap/nodes.json" ]; then
+  cp "$PHB_HOME/vortex/bootstrap/nodes.json" "$PHB_HOME/bootstrap/nodes.json"
+fi
+
+# 5. Python dependencies.
+if command -v pip >/dev/null 2>&1; then
+  pip install --upgrade pip >/dev/null 2>&1 || true
+  for req in "$PHB_HOME/vortex" "$PHB_HOME/api" "$PHB_HOME/ai" "$PHB_HOME/sec"; do
+    [ -f "$req/requirements.txt" ] && pip install -r "$req/requirements.txt" \
+      && say "installed $req/requirements.txt"
+  done
+else
+  warn "pip not found: run 'pkg install python'"
+fi
+
+# 6. Process manager.
+if command -v npm >/dev/null 2>&1 && ! command -v pm2 >/dev/null 2>&1; then
+  npm install -g pm2 >/dev/null 2>&1 && say "installed pm2" || warn "pm2 install failed"
+fi
+
+say "done. launch: pm2 start $PHB_HOME/ai/pm2-ecosystem.config.js"

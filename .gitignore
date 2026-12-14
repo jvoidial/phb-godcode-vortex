@@ -1,1 +1,8 @@
 gcs/output/*
+
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+*.pmlq

@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phbnet"
+version = "1.0.0"
+description = "Signed, transport-agnostic P2P mesh for the PHB God-Code Vortex"
+requires-python = ">=3.9"
+dependencies = ["PyNaCl>=1.5"]
+
+[tool.setuptools]
+packages = ["phbnet", "engine"]

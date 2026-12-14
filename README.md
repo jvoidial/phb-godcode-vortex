@@ -109,3 +109,26 @@ phb-godcode-vortex/
 # 🧙‍♂️ Author
 
 Jacob — creator of the PHB symbolic engine and distributed Codex mesh.
+
+
+---
+
+## Mesh upgrade (phbnet)
+
+`phbnet` turns the engine into a signed, transport-agnostic peer node.
+
+* **Identity** - each node derives its id from an Ed25519 public key (`~/.phb/keys/node.key`, mode 0600). Every envelope is self-certifying.
+* **Wire format** - `{v,type,origin,ts,nonce,payload}` plus `sig`; receivers reject bad signatures, spoofed ids, and stale timestamps (300 s window). Optional Dilithium signatures are attached when `liboqs` is installed.
+* **Transport** - HTTP gossip by default (`POST /phb/push`, `GET /phb/peers`, `GET /phb/state`). Works through SSH/Cloudflare tunnels, so no port forwarding is needed. Alternate transports register via `PHB_TRANSPORT_MODULE`.
+* **State** - verified pages merge into a shared `network_state.json` with live-node aggregation.
+
+```bash
+pip install -r requirements.txt          # PyNaCl only
+python -m engine --node                  # run engine + mesh node
+# or, if a separate engine process writes ~/.phb/state/latest_page.json:
+python -m phbnet
+```
+
+Point a node at a relay with `scripts/add_peer.sh https://your-relay` or `PHB_BOOTSTRAP=url1,url2`.
+
+> **Note on py-libp2p:** it is not published on PyPI and requires Python < 3.12, so it is not a dependency here. The transport layer is pluggable; a libp2p adapter can be registered when a compatible build exists. See `requirements-optional.txt`.
