@@ -5,6 +5,7 @@ set -u
 PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
 PHB_HOME="${PHB_HOME:-$HOME/.phb}"
 PHB_LIVE="${PHB_LIVE:-$HOME/phb_live}"
+export PHB_HOME
 
 say()  { printf '\033[1;36m[phb]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[phb]\033[0m %s\n' "$*"; }
