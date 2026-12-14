@@ -5,9 +5,10 @@ Syncs token data with PHB system
 """
 
 import json
-import os
+from pathlib import Path
 
-ECOSYSTEM_CONFIG = os.path.expanduser("~/phb-godcode-vortex/ecosystem/tokens.json")
+BASE = Path(__file__).resolve().parent
+ECOSYSTEM_CONFIG = BASE / "tokens.json"
 
 def load_config():
     with open(ECOSYSTEM_CONFIG) as f:
@@ -31,7 +32,7 @@ def sync_with_god_code():
     print(f"   Percentage: {status['percentage']}%")
     
     # Save to PHB state
-    state_file = os.path.expanduser("~/phb-godcode-vortex/ecosystem/state.json")
+    state_file = BASE / "state.json"
     with open(state_file, 'w') as f:
         json.dump(status, f, indent=2)
     

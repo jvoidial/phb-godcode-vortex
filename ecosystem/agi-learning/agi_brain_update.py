@@ -4,9 +4,9 @@ AGI Brain Update - Teaches AGI self-rich automation
 """
 
 import json
-import os
+from pathlib import Path
 
-AGI_BRAIN = os.path.expanduser("~/phb-godcode-vortex/ecosystem/agi_state.json")
+AGI_BRAIN = Path(__file__).resolve().parents[1] / "agi_state.json"
 
 def teach_self_rich():
     knowledge = {

@@ -1,0 +1,4 @@
+{
+  "peers": [],
+  "notes": "Add the base URLs of always-on relay nodes that expose /phb/push, /phb/peers and /phb/state. Use scripts/add_peer.sh <url> or set PHB_BOOTSTRAP=url1,url2."
+}

@@ -1,0 +1,53 @@
+name: Cross-platform tests
+
+on:
+  push:
+    branches: [main, phb-mesh-v1]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ['3.10', '3.12']
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: CLI smoke test
+        run: |
+          python -m phb_symbolic describe
+          python scripts/phb.py help
+          python -m phbclient --help
+
+      - name: Shell syntax
+        if: runner.os != 'Windows'
+        run: |
+          bash -n installer.sh
+          bash -n scripts/setup_phb.sh
+          bash -n scripts/phb
+          bash -n scripts/doctor.sh
+          sh -n run_phb_godcode_vortex.sh
+          sh -n gcs/run_phb_p2p.sh
+          sh -n portal_sequence.sh

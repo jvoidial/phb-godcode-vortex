@@ -1,0 +1,2 @@
+# Core mesh node (works on bare Termux, aarch64).
+PyNaCl>=1.5

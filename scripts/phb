@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Thin wrapper around scripts/phb.py for POSIX shells.
+set -e
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+if command -v python3 >/dev/null 2>&1; then
+  exec python3 "$ROOT/scripts/phb.py" "$@"
+elif command -v python >/dev/null 2>&1; then
+  exec python "$ROOT/scripts/phb.py" "$@"
+else
+  echo "python3 not found" >&2
+  exit 1
+fi

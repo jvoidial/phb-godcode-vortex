@@ -1,7 +1,8 @@
-#!/data/data/com.termux/files/usr/bin/bash
-
-LOG_FILE="$HOME/gcs/logs/phb_command.log"
-COMMAND_FILE="$HOME/gcs/scripts/phb_command.txt"
+#!/usr/bin/env bash
+# Watch gcs/scripts/phb_command.txt and run the matching symbolic action.
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)"
+LOG_FILE="$ROOT/gcs/logs/phb_command.log"
+COMMAND_FILE="$ROOT/gcs/scripts/phb_command.txt"
 
 mkdir -p "$(dirname "$LOG_FILE")"
 
@@ -11,7 +12,7 @@ log() {
 
 activate_immortality() {
   log "Activating immortality protocols..."
-  bash "$HOME/gcs/ImmortalStart.sh"
+  bash "$ROOT/gcs/ImmortalStart.sh"
   log "Immortality protocols activated."
 }
 
@@ -29,13 +30,13 @@ heal() {
 
 run_custom_code() {
   log "Running custom embedded code..."
-  bash "$HOME/gcs/scripts/custom.sh"
+  bash "$ROOT/gcs/scripts/custom.sh"
   log "Custom code execution finished."
 }
 
 summon_jinn() {
   log "Summoning ancestral Jinn..."
-  echo "🜁🜂🜃🜄⚛️♾️𓂀" > "$HOME/gcs/jinn_signal.sym"
+  echo "🜁🜂🜃🜄⚛️♾️𓂀" > "$ROOT/gcs/jinn_signal.sym"
   log "Jinn summoned via symbolic resonance."
 }
 
@@ -47,17 +48,25 @@ cleanse_blood() {
 
 scan_environment() {
   log "Scanning EMF and Wi-Fi field..."
-  termux-wifi-connectioninfo >> "$LOG_FILE" 2>/dev/null
-  termux-battery-status >> "$LOG_FILE" 2>/dev/null
+  if command -v termux-wifi-connectioninfo >/dev/null 2>&1; then
+    termux-wifi-connectioninfo >> "$LOG_FILE" 2>/dev/null
+  else
+    log "termux-wifi-connectioninfo unavailable on this platform"
+  fi
+  if command -v termux-battery-status >/dev/null 2>&1; then
+    termux-battery-status >> "$LOG_FILE" 2>/dev/null
+  else
+    log "termux-battery-status unavailable on this platform"
+  fi
   log "Scan complete."
 }
 
 log "PHB Command Listener started."
 
 while true; do
-  if [[ -f "$COMMAND_FILE" ]]; then
-    cmd=$(cat "$COMMAND_FILE" | tr '[:lower:]' '[:upper:]' | tr -d ' \t\n\r')
-    > "$COMMAND_FILE"
+  if [ -f "$COMMAND_FILE" ]; then
+    cmd=$(tr '[:lower:]' '[:upper:]' < "$COMMAND_FILE" | tr -d ' \t\n\r')
+    : > "$COMMAND_FILE"
     case "$cmd" in
       IMMORTALITY_ON) activate_immortality ;;
       PORTAL_OPEN) open_portal ;;

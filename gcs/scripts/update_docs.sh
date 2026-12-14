@@ -1,6 +1,7 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 
-cd ~/phb-godcode-vortex || exit 0
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)"
+cd "$ROOT" || exit 0
 
 echo "[PHB] Updating README.md and installer.sh..."
 
@@ -119,30 +120,31 @@ Jacob — creator of the PHB symbolic engine and distributed Codex mesh.
 EORD
 
 cat > installer.sh << 'EOIN'
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
+# Portable installer for Termux, Linux, macOS, and Git Bash on Windows.
+set -e
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+cd "$ROOT"
 echo "[PHB] Initialising installer..."
 
-pkg update -y >/dev/null 2>&1
-pkg upgrade -y >/dev/null 2>&1
-pkg install python git -y >/dev/null 2>&1
-
-echo "[PHB] Syncing repository..."
-if [ -d "$HOME/phb-godcode-vortex/.git" ]; then
-    cd ~/phb-godcode-vortex
-    git pull -q
-else
-    git clone -q https://github.com/jvoidial/phb-godcode-vortex.git ~/phb-godcode-vortex
-    cd ~/phb-godcode-vortex
+if command -v pkg >/dev/null 2>&1 && [ -n "${TERMUX_VERSION:-}" ]; then
+    pkg install python git -y >/dev/null 2>&1 || true
 fi
 
-mkdir -p gcs gcs/data gcs/output gcs/scripts
+if command -v python3 >/dev/null 2>&1; then
+    PYTHON=python3
+else
+    PYTHON=python
+fi
+"$PYTHON" -m pip install -r requirements.txt
 
+mkdir -p gcs gcs/data gcs/output gcs/scripts
 [ ! -f "gcs/network_state.json" ] && echo "{}" > gcs/network_state.json
 
-chmod +x run_phb_godcode_vortex.sh 2>/dev/null
-chmod +x gcs/run_phb_p2p.sh 2>/dev/null
-chmod +x gcs/scripts/*.py 2>/dev/null
-chmod +x gcs/scripts/*.sh 2>/dev/null
+chmod +x run_phb_godcode_vortex.sh 2>/dev/null || true
+chmod +x gcs/run_phb_p2p.sh 2>/dev/null || true
+chmod +x gcs/scripts/*.py 2>/dev/null || true
+chmod +x gcs/scripts/*.sh 2>/dev/null || true
 
 echo "[PHB] Installation complete."
 echo "[PHB] Launch with: ./gcs/run_phb_p2p.sh"

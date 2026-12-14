@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # Grand National 2026 – Dual Engine Simulation:
 # PHB Energy/Resonance/Voxels + Weather Modulation Layer
 # NOT a prediction. Symbolic codex simulation only.

@@ -1,0 +1,17 @@
+# Optional accelerators. Install only what your node can build.
+#
+# Post-quantum signatures (Dilithium/Kyber). The Python package is a thin wrapper
+# over the liboqs C library, which must be compiled first:
+#   git clone --depth 1 https://github.com/open-quantum-safe/liboqs
+#   cmake -S liboqs -B liboqs/build -DBUILD_SHARED_LIBS=ON && cmake --build liboqs/build -j
+#   export LD_LIBRARY_PATH=$PWD/liboqs/build/lib
+#   pip install liboqs-python
+# liboqs-python
+#
+# Local LLM insight (compiles llama.cpp; needs cmake + a model .gguf):
+#   pip install llama-cpp-python
+# llama-cpp-python
+#
+# NOTE: py-libp2p is NOT published on PyPI and caps at Python <3.12, so it is not
+# listed here. The mesh is transport-agnostic; register a libp2p transport via
+# PHB_TRANSPORT_MODULE when a compatible build exists.

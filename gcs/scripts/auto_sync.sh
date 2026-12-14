@@ -1,6 +1,7 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 
-cd ~/phb-godcode-vortex || exit 0
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)"
+cd "$ROOT" || exit 0
 
 # Run documentation updater
 bash gcs/scripts/update_docs.sh >/dev/null 2>&1
