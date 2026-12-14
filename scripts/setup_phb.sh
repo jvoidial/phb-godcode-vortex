@@ -51,7 +51,14 @@ else
   warn "pip not found: run 'pkg install python'"
 fi
 
-# 6. Process manager.
+# 6. Country geo-block lists (RU and IR are blocked by the API ecosystem).
+if [ -x "$PHB_HOME/sec/scripts/fetch_geoip.sh" ]; then
+  bash "$PHB_HOME/sec/scripts/fetch_geoip.sh" RU IR || warn "geo list fetch failed (offline?)"
+else
+  warn "geo fetch script missing; run $PHB_HOME/sec/scripts/fetch_geoip.sh RU IR later"
+fi
+
+# 7. Process manager.
 if command -v npm >/dev/null 2>&1 && ! command -v pm2 >/dev/null 2>&1; then
   npm install -g pm2 >/dev/null 2>&1 && say "installed pm2" || warn "pm2 install failed"
 fi
