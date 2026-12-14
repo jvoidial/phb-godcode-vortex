@@ -11,6 +11,8 @@ import json
 import urllib.error
 import urllib.request
 
+from phbnet.urlsafe import require_http_url
+
 
 class MeshError(RuntimeError):
     pass
@@ -18,7 +20,7 @@ class MeshError(RuntimeError):
 
 class MeshClient:
     def __init__(self, base_url: str = "http://127.0.0.1:7070", timeout: float = 10.0, token: str | None = None):
-        self.base = base_url.rstrip("/")
+        self.base = require_http_url(base_url.rstrip("/"))
         self.timeout = float(timeout)
         self.token = token
 
@@ -34,7 +36,7 @@ class MeshClient:
             self.base + path, data=data, headers=headers, method="POST" if data is not None else "GET"
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:  # nosec B310 - base validated in __init__
                 raw = response.read().decode("utf-8")
                 return json.loads(raw) if raw else {}
         except urllib.error.HTTPError as exc:

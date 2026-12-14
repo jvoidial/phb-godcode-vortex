@@ -9,12 +9,15 @@ from __future__ import annotations
 import time
 import urllib.request
 
+from phbnet.urlsafe import require_http_url
+
 from .client import MeshClient, MeshError
 
 
 def _http_ok(url: str, timeout: float) -> tuple[bool, str]:
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as response:
+        require_http_url(url)
+        with urllib.request.urlopen(url, timeout=timeout) as response:  # nosec B310 - URL validated above
             return response.status == 200, f"HTTP {response.status}"
     except Exception as exc:
         return False, str(exc)
