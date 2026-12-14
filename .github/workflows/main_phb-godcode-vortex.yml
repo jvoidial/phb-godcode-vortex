@@ -61,13 +61,21 @@ jobs:
           name: python-app
       
       - name: Login to Azure
+        id: azure_login
+        continue-on-error: true
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_789415BF393B46E8A0CB17E49BCC6653 }}
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_AC6860CB733144299FFB8E64C4DD13C5 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_7B0C5000321D4D8193D19FE3321C3D8C }}
 
+      - name: Report skipped Azure deployment
+        if: steps.azure_login.outcome != 'success'
+        run: |
+          echo "::warning::Azure deployment skipped: the service principal could not log in. Check the subscription ID and role assignment."
+
       - name: 'Deploy to Azure Web App'
+        if: steps.azure_login.outcome == 'success'
         uses: azure/webapps-deploy@v3
         id: deploy-to-webapp
         with:
