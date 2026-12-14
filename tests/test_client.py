@@ -1,6 +1,6 @@
 import unittest
 
-from phbclient import MeshClient, MeshError
+from phbclient import MeshClient, MeshError, doctor
 from phbnet.gossip import GossipNode
 from phbnet.server import MeshServer
 from phbnet.wire import Signer
@@ -34,6 +34,9 @@ class ClientTests(unittest.TestCase):
         data = self.client.health()
         self.assertTrue(data["ok"])
         self.assertEqual(data["node"], self.node.signer.id)
+        self.assertIn("peers", data)
+        self.assertEqual(data["peer_count"], 0)
+        self.assertIn("protocol", data)
 
     def test_state(self):
         data = self.client.state()
@@ -50,6 +53,18 @@ class ClientTests(unittest.TestCase):
     def test_bad_url_raises(self):
         with self.assertRaises(MeshError):
             MeshClient("http://127.0.0.1:1", timeout=0.5).health()
+
+    def test_doctor_ok(self):
+        report = doctor(self.url, timeout=2, min_peers=0)
+        self.assertTrue(report["ok"], report)
+        names = {c["check"] for c in report["checks"]}
+        self.assertIn("mesh.health", names)
+        self.assertIn("mesh.state_fresh", names)
+
+    def test_doctor_reports_failure(self):
+        report = doctor("http://127.0.0.1:1", timeout=0.5, min_peers=0)
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["checks"][0]["check"], "mesh.health")
 
 
 if __name__ == "__main__":

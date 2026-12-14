@@ -10,6 +10,8 @@ from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
+from .wire import PROTOCOL_VERSION
+
 MAX_BODY = 1 << 20
 MESH_RATE = int(os.environ.get("PHB_MESH_RATE", "240"))
 _mesh_hits = defaultdict(deque)
@@ -40,9 +42,21 @@ def make_handler(node):
         def do_GET(self):
             path = urlparse(self.path).path
             if path == "/phb/health":
-                return self._send(200, {"ok": True, "node": node.signer.id, "stats": node.stats})
+                return self._send(200, {
+                    "ok": True,
+                    "node": node.signer.id,
+                    "protocol": PROTOCOL_VERSION,
+                    "relay": node.relay,
+                    "peers": list(node.transport.peers),
+                    "peer_count": len(node.transport.peers),
+                    "state_updated": node.state.get("updated", 0),
+                    "stats": node.stats,
+                })
             if path == "/phb/peers":
-                return self._send(200, {"peers": node.transport.peers})
+                return self._send(200, {
+                    "peers": node.transport.peers,
+                    "count": len(node.transport.peers),
+                })
             if path == "/phb/state":
                 return self._send(200, node.snapshot())
             return self._send(404, {"error": "not_found"})

@@ -22,6 +22,11 @@ def main(argv=None) -> int:
     watch.add_argument("--interval", type=float, default=5.0)
     push = sub.add_parser("push")
     push.add_argument("file", help="signed envelope JSON")
+    doc = sub.add_parser("doctor")
+    doc.add_argument("--api")
+    doc.add_argument("--tunnel-file")
+    doc.add_argument("--max-age", type=float, default=120.0)
+    doc.add_argument("--min-peers", type=int, default=1)
     args = parser.parse_args(argv)
 
     client = MeshClient(args.url, args.timeout, args.token)
@@ -40,6 +45,12 @@ def main(argv=None) -> int:
             with open(args.file, "r", encoding="utf-8") as fh:
                 envelope = json.load(fh)
             print(json.dumps(client.push(envelope), indent=2))
+        elif args.cmd == "doctor":
+            from .doctor import doctor
+
+            report = doctor(args.url, args.api, args.tunnel_file, args.timeout, args.max_age, args.min_peers)
+            print(json.dumps(report, indent=2))
+            return 0 if report["ok"] else 1
     except MeshError as exc:
         print("error:", exc)
         return 1

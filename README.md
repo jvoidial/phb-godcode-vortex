@@ -135,6 +135,19 @@ python -m phbclient --url https://<tunnel> watch --interval 5
 Standard library only. See `docs/PORTABILITY.md` for the platform matrix,
 including the iOS client-only path.
 
+## Health check
+
+```bash
+bash scripts/doctor.sh
+# or point it anywhere
+python -m phbclient doctor --url http://127.0.0.1:7070 --api http://127.0.0.1:8000
+```
+
+Checks the mesh listener, peer count and reachability, state freshness, API
+health, and the tunnel uplink. Exits non-zero when a check fails, so cron can
+alert. `/phb/health` now reports `peers`, `peer_count`, `protocol`, `relay`, and
+`state_updated`.
+
 ## Compatibility: rootless, root, Termux, proot, Linux
 
 - Runs **rootless** by default. Root is never required; if the shell is already
