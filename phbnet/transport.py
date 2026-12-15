@@ -12,6 +12,7 @@ import os
 import time
 import urllib.request
 
+from .urlsafe import require_http_url
 from .wire import canonical
 
 
@@ -21,21 +22,23 @@ class TransportError(RuntimeError):
 
 class HttpTransport:
     def __init__(self, peers, timeout=4.0, retries=2, **_):
-        self.peers = [p.rstrip("/") for p in peers if p]
+        self.peers = [require_http_url(p.rstrip("/")) for p in peers if p]
         self.timeout = timeout
         self.retries = retries
 
     def _post(self, url, obj):
+        url = require_http_url(url)
         req = urllib.request.Request(
             url, data=canonical(obj),
             headers={"Content-Type": "application/json"}, method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # nosec B310 - peers validated in __init__
             return json.loads(resp.read().decode() or "{}")
 
     def _get(self, url):
+        url = require_http_url(url)
         req = urllib.request.Request(url, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # nosec B310 - peers validated in __init__
             return json.loads(resp.read().decode() or "{}")
 
     def publish(self, envelope) -> dict:

@@ -10,8 +10,18 @@ from __future__ import annotations
 import json
 import os
 import urllib.request
+from urllib.parse import urlparse
 
 _LLM = None
+
+
+def _require_http_url(url: str) -> str:
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("LLM URL must be an absolute http(s) URL")
+    return url
+
+
 _TIMEOUT = float(os.environ.get("PHB_LLM_TIMEOUT", "20"))
 
 
@@ -46,17 +56,18 @@ def _ollama(prompt: str):
     if not url:
         return None
     try:
+        url = _require_http_url(url.rstrip("/"))
         data = json.dumps({
             "model": os.environ.get("PHB_OLLAMA_MODEL", "llama3.2"),
             "prompt": prompt,
             "stream": False,
         }).encode()
         req = urllib.request.Request(
-            url.rstrip("/") + "/api/generate",
+            url + "/api/generate",
             data=data,
             headers={"Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with urllib.request.urlopen(req, timeout=20) as resp:  # nosec B310 - URL validated above
             return json.loads(resp.read().decode()).get("response", "").strip() or None
     except Exception:
         return None
@@ -71,6 +82,7 @@ def _openai_compatible(prompt: str):
     )
     if base and key:
         try:
+            base = _require_http_url(base)
             data = json.dumps({
                 "model": os.environ.get("PHB_REMOTE_MODEL", "openai/gpt-oss-20b"),
                 "messages": [{"role": "user", "content": prompt}],
@@ -86,7 +98,7 @@ def _openai_compatible(prompt: str):
                     "User-Agent": "PHB-Vortex/1.0",
                 },
             )
-            with urllib.request.urlopen(req, timeout=_TIMEOUT) as resp:
+            with urllib.request.urlopen(req, timeout=_TIMEOUT) as resp:  # nosec B310 - URL validated above
                 body = json.loads(resp.read().decode())
             return body["choices"][0]["message"]["content"].strip() or None
         except Exception:
@@ -96,6 +108,7 @@ def _openai_compatible(prompt: str):
     wkey = os.environ.get("VOIDAI_WORKER_KEY")
     if worker and wkey:
         try:
+            worker = _require_http_url(worker)
             data = json.dumps({
                 "messages": [{"role": "user", "content": prompt}],
                 "mode": "fast",
@@ -110,7 +123,7 @@ def _openai_compatible(prompt: str):
                     "User-Agent": "PHB-Vortex/1.0",
                 },
             )
-            with urllib.request.urlopen(req, timeout=_TIMEOUT) as resp:
+            with urllib.request.urlopen(req, timeout=_TIMEOUT) as resp:  # nosec B310 - URL validated above
                 body = json.loads(resp.read().decode())
             choices = body.get("choices") or []
             if choices:

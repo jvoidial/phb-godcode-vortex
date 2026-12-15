@@ -29,8 +29,8 @@ def main(argv=None) -> int:
     doc.add_argument("--min-peers", type=int, default=1)
     args = parser.parse_args(argv)
 
-    client = MeshClient(args.url, args.timeout, args.token)
     try:
+        client = MeshClient(args.url, args.timeout, args.token)
         if args.cmd == "health":
             print(json.dumps(client.health(), indent=2))
         elif args.cmd == "peers":
@@ -51,7 +51,7 @@ def main(argv=None) -> int:
             report = doctor(args.url, args.api, args.tunnel_file, args.timeout, args.max_age, args.min_peers)
             print(json.dumps(report, indent=2))
             return 0 if report["ok"] else 1
-    except MeshError as exc:
+    except (MeshError, ValueError) as exc:
         print("error:", exc)
         return 1
     except KeyboardInterrupt:
